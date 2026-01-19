@@ -1,0 +1,1868 @@
+zabbix_export:
+  version: '7.2'
+  template_groups:
+    - uuid: 3dcd5bbe90534f9e8eb5c2d53756af63
+      name: Templates/Power
+  templates:
+    - uuid: 17b06257eef94a2fbfadb2ebd0f10184
+      template: Riello_UPS_Netman204_SNMP
+      name: Riello_UPS_Netman204_SNMP
+      description: |
+        Clone of Template Power APC UPS
+        
+        MIBs used:
+        HOST-RESOURCES-MIB
+        PowerNet-MIB
+        SNMPv2-MIB
+        
+        You can discuss this template or leave feedback on our forum https://www.zabbix.com/forum/zabbix-suggestions-and-feedback/420730-discussion-thread-for-official-zabbix-template-apc-ups
+        
+        Template tooling version used: 0.42
+      groups:
+        - name: Templates/Power
+      items:
+        - uuid: 19b4296154714557beb581d714651789
+          name: 'External battery packs count'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.2.2.5.0
+          key: 'battery.external_packs_count[upsAdvBatteryNumOfBattPacks]'
+          delay: 1h
+          history: 7d
+          status: DISABLED
+          description: |
+            MIB: PowerNet-MIB
+            The number of external battery packs connected to the UPS. If
+             the UPS does not use smart cells then the agent reports
+             ERROR_NO_SUCH_NAME.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 7a53a3fe44dc44c8a883372f8a38265d
+          name: 'Battery last replace date'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.2.1.3.0
+          key: 'battery.last_replace_date[upsBasicBatteryLastReplaceDate]'
+          delay: 1h
+          history: 7d
+          value_type: CHAR
+          status: DISABLED
+          description: |
+            MIB: PowerNet-MIB
+            The date when the UPS system's batteries were last replaced
+             in mm/dd/yy (or yyyy) format. For Smart-UPS models, this value
+             is originally set at the factory. When the UPS batteries
+             are replaced, this value should be reset by the administrator.
+             For Symmetra PX 250/500 this OID is read-only and is configurable in the local display only.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: aa4cb98ab87a4641a557fba995f33755
+          name: 'Battery replace indicator'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.2.2.4.0
+          key: 'battery.replace_indicator[upsAdvBatteryReplaceIndicator]'
+          history: 7d
+          status: DISABLED
+          description: |
+            MIB: PowerNet-MIB
+            Indicates whether the UPS batteries need replacement.
+          valuemap:
+            name: 'PowerNet-MIB::upsAdvBatteryReplaceIndicator'
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 93757a6cdcb644488791366e0cf53312
+              expression: 'last(/Riello_UPS_Netman204_SNMP/battery.replace_indicator[upsAdvBatteryReplaceIndicator])=2'
+              name: 'Battery needs replacement'
+              priority: HIGH
+              description: 'A battery installed has an internal error condition.'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: d152fd43b64c40c6b407dc92910b1b2c
+          name: 'Input fail cause'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.3.2.5.0
+          key: 'input.fail[upsAdvInputLineFailCause]'
+          history: 7d
+          status: DISABLED
+          description: |
+            MIB: PowerNet-MIB
+            The reason for the occurrence of the last transfer to UPS
+            battery power.  The variable is set to:
+            - noTransfer(1) -- if there is no transfer yet.
+            - highLineVoltage(2) -- if the transfer to battery is caused
+            by an over voltage greater than the high transfer voltage.
+            - brownout(3) -- if the duration of the outage is greater than
+            five seconds and the line voltage is between 40% of the
+            rated output voltage and the low transfer voltage.
+            - blackout(4) -- if the duration of the outage is greater than five
+            seconds and the line voltage is between 40% of the rated
+            output voltage and ground.
+            - smallMomentarySag(5) -- if the duration of the outage is less
+            than five seconds and the line voltage is between 40% of the
+            rated output voltage and the low transfer voltage.
+            - deepMomentarySag(6) -- if the duration of the outage is less
+            than five seconds and the line voltage is between 40% of the
+            rated output voltage and ground.  The variable is set to
+            - smallMomentarySpike(7) -- if the line failure is caused by a
+            rate of change of input voltage less than ten volts per cycle.
+            - largeMomentarySpike(8) -- if the line failure is caused by
+            a rate of change of input voltage greater than ten volts per cycle.
+            - selfTest(9) -- if the UPS was commanded to do a self test.
+            - rateOfVoltageChange(10) -- if the failure is due to the rate of change of
+            the line voltage.
+          valuemap:
+            name: 'PowerNet-MIB::upsAdvInputLineFailCause'
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+        - uuid: 8567df0209944fd496fb78cdca272ab5
+          name: 'Input frequency'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.3.3.4.0
+          key: 'input.frequency[upsHighPrecInputFrequency]'
+          history: 7d
+          value_type: FLOAT
+          status: DISABLED
+          units: Hz
+          description: |
+            MIB: PowerNet-MIB
+            The current input frequency to the UPS system in Hz.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 7f8dfaceb27a40cdb4de782df4093979
+              expression: 'min(/Riello_UPS_Netman204_SNMP/input.frequency[upsHighPrecInputFrequency],{$TIME.PERIOD}) > 0 and (min(/Riello_UPS_Netman204_SNMP/input.frequency[upsHighPrecInputFrequency],{$TIME.PERIOD}) > {$UPS.INPUT_FREQ.MAX.WARN} or max(/Riello_UPS_Netman204_SNMP/input.frequency[upsHighPrecInputFrequency],{$TIME.PERIOD}) < {$UPS.INPUT_FREQ.MIN.WARN})'
+              name: 'Unacceptable input frequency'
+              event_name: 'Unacceptable input frequency (out of range {$UPS.INPUT_FREQ.MIN.WARN}-{$UPS.INPUT_FREQ.MAX.WARN}Hz for {$TIME.PERIOD})'
+              opdata: 'Current frequency: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: cec4745861f840ee8512aaa8f8ab2de3
+          name: 'Input voltage'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.3.3.1.0
+          key: 'input.voltage[upsHighPrecInputLineVoltage]'
+          history: 7d
+          value_type: FLOAT
+          status: DISABLED
+          units: V
+          description: |
+            MIB: PowerNet-MIB
+            The current utility line voltage in VAC.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: 6ddbd2abab254845b5e32b81ebf9daa1
+              expression: 'min(/Riello_UPS_Netman204_SNMP/input.voltage[upsHighPrecInputLineVoltage],{$TIME.PERIOD}) > 0 and (min(/Riello_UPS_Netman204_SNMP/input.voltage[upsHighPrecInputLineVoltage],{$TIME.PERIOD}) > {$UPS.INPUT_VOLT.MAX.WARN} or max(/Riello_UPS_Netman204_SNMP/input.voltage[upsHighPrecInputLineVoltage],{$TIME.PERIOD}) < {$UPS.INPUT_VOLT.MIN.WARN})'
+              name: 'Unacceptable input voltage'
+              event_name: 'Unacceptable input voltage (out of range {$UPS.INPUT_VOLT.MIN.WARN}-{$UPS.INPUT_VOLT.MAX.WARN}V for {$TIME.PERIOD})'
+              opdata: 'Current voltage: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: c3a325fcb6df4174a9b8f0b65d811ba1
+          name: 'SNMP traps (fallback)'
+          type: SNMP_TRAP
+          key: snmptrap.fallback
+          history: 2w
+          value_type: LOG
+          status: DISABLED
+          description: 'The item is used to collect all SNMP traps unmatched by other snmptrap items'
+          logtimefmt: 'hh:mm:sszyyyy/MM/dd'
+          tags:
+            - tag: component
+              value: network
+        - uuid: 4b600fb180d94879aab3881a47f2bc97
+          name: Location
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.6.0
+          key: sysLocation
+          delay: 15m
+          history: 6d
+          value_type: CHAR
+          inventory_link: LOCATION
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: system
+        - uuid: bbd10b80b65f489e9e618136ee824221
+          name: 'System contact details'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.4.0
+          key: 'system.contact[sysContact.0]'
+          delay: 15m
+          history: 2w
+          value_type: CHAR
+          status: DISABLED
+          description: |
+            MIB: SNMPv2-MIB
+            The textual identification of the contact person for this managed
+            node, together with information on how to contact this person.  If no contact
+            information is known, the value is the zero-length string.
+          inventory_link: CONTACT
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          tags:
+            - tag: component
+              value: system
+        - uuid: cd1018be9b6241b4a82bdff08a542666
+          name: 'System description'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.1.0
+          key: 'system.descr[sysDescr.0]'
+          delay: 15m
+          history: 2w
+          value_type: CHAR
+          status: DISABLED
+          description: |
+            MIB: SNMPv2-MIB
+            A textual description of the entity. This value should
+            include the full name and version identification of the system's hardware type, software operating-system, and
+            networking software.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          tags:
+            - tag: component
+              value: system
+        - uuid: 999bf658766b4108bc34bef41aaa6007
+          name: 'Uptime (hardware)'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.25.1.1.0
+          key: 'system.hw.uptime[hrSystemUptime.0]'
+          delay: 30s
+          history: 2w
+          trends: 0d
+          status: DISABLED
+          units: uptime
+          description: |
+            MIB: HOST-RESOURCES-MIB
+            The amount of time since this host was last initialized.
+            Note that this is different from sysUpTime in the SNMPv2-MIB
+            [RFC1907] because sysUpTime is the uptime of the
+            network management portion of the system.
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '-1'
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+        - uuid: 2541c2d69be74293afef6a874aedf330
+          name: Model
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.1.1.1.0
+          key: 'system.model[upsBasicIdentModel]'
+          delay: 15m
+          history: 7d
+          value_type: CHAR
+          status: DISABLED
+          description: |
+            MIB: PowerNet-MIB
+            The UPS model name (e.g. 'APC Smart-UPS 600').
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: ff9cf41288904fbf9ab05f91d7d8c091
+          name: 'System name'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.5.0
+          key: 'system.name[sysName.0]'
+          delay: 15m
+          history: 2w
+          value_type: CHAR
+          status: DISABLED
+          description: |
+            MIB: SNMPv2-MIB
+            An administratively-assigned name for this managed node.By
+            convention, this is the node's fully-qualified domain name.  If the name is unknown,
+            the value is the zero-length string.
+          inventory_link: NAME
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: b4e0190fa86e47d4b0730e225734c877
+              expression: 'last(/Riello_UPS_Netman204_SNMP/system.name[sysName.0],#1)<>last(/Riello_UPS_Netman204_SNMP/system.name[sysName.0],#2) and length(last(/Riello_UPS_Netman204_SNMP/system.name[sysName.0]))>0'
+              name: 'System name has changed'
+              event_name: 'System name has changed (new name: {ITEM.VALUE})'
+              priority: INFO
+              description: 'System name has changed. Ack to close.'
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: notice
+                - tag: scope
+                  value: security
+        - uuid: 5a7abdfbc0354329ae0b90e1cee7e5f0
+          name: 'Uptime (network)'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.3.0
+          key: 'system.net.uptime[sysUpTime.0]'
+          delay: 30s
+          history: 2w
+          trends: 0d
+          status: DISABLED
+          units: uptime
+          description: |
+            MIB: SNMPv2-MIB
+            The time (in hundredths of a second) since the network management
+            portion of the system was last re-initialized.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+        - uuid: 2313e435e1164381bd8566630f9cd44c
+          name: 'System object ID'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.1.2.0
+          key: 'system.objectid[sysObjectID.0]'
+          delay: 15m
+          history: 2w
+          value_type: CHAR
+          status: DISABLED
+          description: |
+            MIB: SNMPv2-MIB
+            The vendor's authoritative identification of the network management
+            subsystem contained in the entity.  This value is allocated within the SMI enterprises
+            subtree (1.3.6.1.4.1) and provides an easy and unambiguous means for determining`what
+            kind of box' is being managed.  For example, if vendor`Flintstones, Inc.' was
+            assigned the subtree1.3.6.1.4.1.4242, it could assign the identifier 1.3.6.1.4.1.4242.1.1
+            to its `Fred Router'.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: system
+        - uuid: 54581f2d79b2445cafa7ff0ae72c6279
+          name: 'Serial number'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.4.1.318.1.1.1.1.2.3.0
+          key: 'system.sn[upsAdvIdentSerialNumber]'
+          delay: 15m
+          history: 7d
+          value_type: CHAR
+          status: DISABLED
+          description: |
+            MIB: PowerNet-MIB
+            An 8-character string identifying the serial number of
+             the UPS internal microprocessor.  This number is set at
+             the factory.  NOTE: This number does NOT correspond to
+             the serial number on the rear of the UPS.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: inventory
+        - uuid: 3b283e2f5ac7457bab6316d8ee5876a1
+          name: 'Battery status'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.2.1.0
+          key: upsBatteryStatus
+          history: 7d
+          value_type: CHAR
+          description: |
+            MIB: PowerNet-MIB
+            The status of the UPS batteries. A batteryLow(3) value
+             indicates the UPS will be unable to sustain the current
+             load, and its services will be lost if power is not restored.
+             The amount of run time in reserve at the time of low battery
+             can be configured by the upsAdvConfigLowBatteryRunTime.
+             A batteryInFaultCondition(4)value indicates that a battery
+             installed has an internal error condition.
+            
+            OID	upsBatteryStatus
+            1.3.6.1.2.1.33.1.2.1.0
+          valuemap:
+            name: 'PowerNet-MIB::upsBasicBatteryStatus'
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: power
+          triggers:
+            - uuid: d362913965264e649f22552cd9cbcbc9
+              expression: last(/Riello_UPS_Netman204_SNMP/upsBatteryStatus)=4
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsBatteryStatus)=2
+              name: 'Battery has an internal error condition'
+              priority: AVERAGE
+              description: 'A battery installed has an internal error condition.'
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: b0e0ea39fc9846fb92b6421e6da01c53
+              expression: last(/Riello_UPS_Netman204_SNMP/upsBatteryStatus)=3
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsBatteryStatus)=2
+              name: 'Battery is Low'
+              priority: AVERAGE
+              description: 'The UPS will be unable to sustain the current load, and its services will be lost if power is not restored.'
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: 0dc741816b3e44fc986d4008f3435c25
+          name: 'Battery temperature'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.2.7.0
+          key: upsBatteryTemperature
+          history: 7d
+          value_type: FLOAT
+          units: ℃
+          description: |
+            MIB: PowerNet-MIB
+            battery.temperature[upsHighPrecBatteryTemperature]
+            The current internal UPS temperature in Celsius.
+             Temperatures below zero read as 0.
+            
+            OID	
+            1.3.6.1.2.1.33.1.2.7.0	29
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: temperature
+          triggers:
+            - uuid: 53bada25b3984f7ebffc6d62cfc98051
+              expression: 'min(/Riello_UPS_Netman204_SNMP/upsBatteryTemperature,{$TIME.PERIOD}) > {$BATTERY.TEMP.MAX.WARN}'
+              name: 'Battery has high temperature'
+              event_name: 'Battery has high temperature (over {$BATTERY.TEMP.MAX.WARN}℃ for {$TIME.PERIOD})'
+              opdata: 'Current temperature: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: 06206f301e5c4836bb5060406f1120ed
+          name: 'Battery voltage'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.2.5.0
+          key: upsBatteryVoltage
+          history: 7d
+          value_type: FLOAT
+          units: V
+          description: |
+            MIB: PowerNet-MIB
+            The actual battery bus voltage in Volts.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+        - uuid: 3d4c52564d284f9f8ea874e262dd664b
+          name: 'Battery capacity'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.2.4.0
+          key: upsEstimatedChargeRemaining
+          history: 7d
+          value_type: FLOAT
+          units: '%'
+          description: |
+            MIB: PowerNet-MIB
+            battery.capacity[upsHighPrecBatteryCapacity]
+            The remaining battery capacity expressed as
+             percentage of full capacity.
+            
+            OID	Object	Type	Value	
+            1.3.6.1.2.1.33.1.2.4.0	upsEstimatedChargeRemaining	INTEGER	100
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: a8c5a41a92c0466a984a40288ce59b55
+              expression: 'last(/Riello_UPS_Netman204_SNMP/upsEstimatedChargeRemaining) < {$BATTERY.CAPACITY.MIN.WARN}'
+              name: 'Battery has low capacity'
+              event_name: 'Battery has low capacity (below {$BATTERY.CAPACITY.MIN.WARN}%)'
+              opdata: 'Current capacity: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              tags:
+                - tag: scope
+                  value: capacity
+        - uuid: 7d80b907f83e466c9116945f096918a7
+          name: 'Battery runtime remaining'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.2.3.0
+          key: upsEstimatedMinutesRemaining
+          history: 7d
+          value_type: FLOAT
+          units: m
+          description: |
+            MIB: PowerNet-MIB
+            The UPS battery run time remaining before battery
+             exhaustion.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+        - uuid: dc7d9773390645b1bdc877a32bde898e
+          name: 'Output current'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.4.4.1.3.1
+          key: upsOutputCurrent
+          history: 7d
+          value_type: FLOAT
+          units: A
+          description: |
+            MIB: PowerNet-MIB
+            The current in amperes drawn by the load on the UPS.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+        - uuid: 57d37ccb303d44fe8e892bd55db63ae6
+          name: 'Output load'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.4.4.1.5.1
+          key: upsOutputPercentLoad
+          history: 7d
+          value_type: FLOAT
+          units: '%'
+          description: |
+            MIB: PowerNet-MIB
+            The current UPS load expressed as percentage
+            of rated capacity.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+          triggers:
+            - uuid: e9e46a2945c24a0b85be2eef3ba15393
+              expression: 'min(/Riello_UPS_Netman204_SNMP/upsOutputPercentLoad,{$TIME.PERIOD}) > {$UPS.OUTPUT.MAX.WARN}'
+              name: 'Output load is high'
+              event_name: 'Output load is high (over {$UPS.OUTPUT.MAX.WARN}% for {$TIME.PERIOD})'
+              opdata: 'Current load: {ITEM.LASTVALUE1}'
+              priority: HIGH
+              description: 'A battery installed has an internal error condition.'
+              tags:
+                - tag: scope
+                  value: notice
+        - uuid: b349fb774ddf4461b3516fc5f4a11011
+          name: upsOutputPower
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.4.4.1.4.1
+          key: upsOutputPower
+          history: 90d
+          value_type: FLOAT
+          units: Watts
+          description: 'upsOutputPower,1.3.6.1.2.1.33.1.4.4.1.4,UPS-MIB,OBJECT'
+        - uuid: 2505c440494b42db978df46fd2572203
+          name: upsOutputSource
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.4.1.0
+          key: upsOutputSource
+          history: 7d
+          description: |
+            MIB: PowerNet-MIB
+            The current state of the UPS. If the UPS is unable to
+             determine the state of the UPS this variable is set
+             to unknown(1).
+            During self-test most UPSes report onBattery(3) but
+             some that support it will report onBatteryTest(15).
+             To determine self-test status across all UPSes, refer
+             to the upsBasicStateOutputState OID.
+          valuemap:
+            name: ups-output-source
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: power
+          triggers:
+            - uuid: e32b511b99264131b2fa32b98c0c5e6a
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=3
+              name: 'UPS Battery'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 36abae78f4b248439f45561b1a754390
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=4
+              name: 'UPS Bypass'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 9c4d8e09ee10458f87d0afa9d96eef64
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=10
+              name: 'UPS is Hardware Failure Bypass'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 651c3356f22d45daa64f4866725b2203
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=7
+              name: 'UPS is Off'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: c5e3601961414268af137db178f1d110
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=4
+              name: 'UPS is on Smart Boost'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: ae92696a716e400f86e12db86f4b7fb6
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=12
+              name: 'UPS is On Smart Trim'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 8cd10615ea184fdab3f03f89bc4d01e6
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=8
+              name: 'UPS is Rebooting'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 3082076c1a2d4e30bf36086772380a67
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=11
+              name: 'UPS is Sleeping Until Power Return'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 2e99dcf648824c7fb5d6c97147fec59a
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=6
+              name: 'UPS is Software Bypass'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 81797157b71c408cb417553ec627da7d
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=9
+              name: 'UPS is Switched Bypass'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 1ca8266ee9b749d98d38d8d6d1682319
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=5
+              name: 'UPS is Timed Sleeping'
+              status: DISABLED
+              priority: AVERAGE
+              tags:
+                - tag: scope
+                  value: notice
+            - uuid: 63bc7b31501f47a7b17d324f8bb854d3
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=5
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=3
+              name: 'upsOutputSource = battery'
+              priority: HIGH
+            - uuid: 137b9280ba0940ed8d49dea7b0a984c9
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=6
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=3
+              name: 'upsOutputSource = booster'
+              priority: AVERAGE
+            - uuid: a3aff2849a784a939ec9c805727af93e
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=4
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=3
+              name: 'upsOutputSource = bypass'
+              priority: AVERAGE
+            - uuid: fa941f4f3ab74007b1c97661166a9e00
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=2
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=3
+              name: 'upsOutputSource = none'
+              priority: WARNING
+            - uuid: 77f6d12f1b354ae69b4df7220c14d525
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=1
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=3
+              name: 'upsOutputSource = other'
+              priority: WARNING
+            - uuid: a898cdbf9a994edb913f965dd92c3d97
+              expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=7
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: last(/Riello_UPS_Netman204_SNMP/upsOutputSource)=3
+              name: 'upsOutputSource = reducer'
+              priority: AVERAGE
+        - uuid: 38158336988040899548c6b4b4f34730
+          name: 'Output voltage'
+          type: SNMP_AGENT
+          snmp_oid: 1.3.6.1.2.1.33.1.4.4.1.2.1
+          key: upsOutputVoltage
+          history: 7d
+          value_type: FLOAT
+          units: V
+          description: |
+            MIB: PowerNet-MIB
+            The output voltage of the UPS system in VAC.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '1'
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: power
+        - uuid: 6201a8239e3740dcb6a6202abb99d2b4
+          name: 'SNMP agent availability'
+          type: INTERNAL
+          key: 'zabbix[host,snmp,available]'
+          history: 7d
+          status: DISABLED
+          description: |
+            Availability of SNMP checks on the host. The value of this item corresponds to availability icons in the host list.
+            Possible value:
+            0 - not available
+            1 - available
+            2 - unknown
+          valuemap:
+            name: zabbix.host.available
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 6h
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 845b4baaf3f54839a3f68f8f43231f05
+              expression: 'max(/Riello_UPS_Netman204_SNMP/zabbix[host,snmp,available],{$SNMP.TIMEOUT})=0'
+              name: 'No SNMP data collection'
+              opdata: 'Current state: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              description: 'SNMP is not available for polling. Please check device connectivity and SNMP settings.'
+              tags:
+                - tag: scope
+                  value: availability
+      discovery_rules:
+        - uuid: b3a65ad3a8b245d28c7dd7b4545d2f04
+          name: 'External bad battery packs discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#EXTERNAL_PACKS},1.3.6.1.4.1.318.1.1.1.2.2.6]'
+          key: battery.packs.bad.discovery
+          delay: 1h
+          lifetime: 30d
+          enabled_lifetime_type: DISABLE_NEVER
+          description: 'Discovery of the number of external defective battery packs.'
+          item_prototypes:
+            - uuid: b9ac23221d674d60b3ff056eabe23ba5
+              name: '{#SNMPINDEX}: External battery packs bad'
+              type: SNMP_AGENT
+              snmp_oid: 1.3.6.1.4.1.318.1.1.1.2.2.6.0
+              key: 'battery.external_packs_bad[upsAdvBatteryNumOfBadBattPacks.{#SNMPINDEX}]'
+              delay: 15m
+              history: 7d
+              description: |
+                MIB: PowerNet-MIB
+                The number of external battery packs connected to the UPS that
+                are defective. If the UPS does not use smart cells then the
+                agent reports ERROR_NO_SUCH_NAME.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: inventory
+        - uuid: c7c198f6cdc34c41b3dec0269fb6d686
+          name: 'External battery packs discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#CARTRIDGE_STATUS},1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.7,{#BATTERY_PACK},1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.1,{#CARTRIDGE_INDEX},1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.2]'
+          key: battery.packs.discovery
+          delay: 1h
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#CARTRIDGE_STATUS}'
+                value: ^$
+                operator: NOT_MATCHES_REGEX
+          lifetime: 30d
+          enabled_lifetime_type: DISABLE_NEVER
+          item_prototypes:
+            - uuid: cfe59000d1774568a1a614cfbce37a8e
+              name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery estimated replace date'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.8.{#SNMPINDEX}'
+              key: 'battery.estimated_replace_date[upsHighPrecBatteryPackCartridgeReplaceDate.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}]'
+              delay: 1h
+              history: 7d
+              value_type: CHAR
+              description: |
+                MIB: PowerNet-MIB
+                The battery cartridge estimated battery replace date.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: inventory
+                - tag: component
+                  value: power
+            - uuid: 970c9efa13884230a79ac5f01eb21b6d
+              name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery pack cartridge health'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.7.{#SNMPINDEX}'
+              key: 'battery.pack.cartridge_health[upsHighPrecBatteryPackCartridgeHealth.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}]'
+              history: 7d
+              value_type: CHAR
+              description: |
+                MIB: PowerNet-MIB
+                The battery cartridge health.
+                  bit 0 Battery lifetime okay
+                  bit 1 Battery lifetime near end, order replacement cartridge
+                  bit 2 Battery lifetime exceeded, replace battery
+                  bit 3 Battery lifetime near end acknowledged, order replacement cartridge
+                  bit 4 Battery lifetime exceeded acknowledged, replace battery
+                  bit 5 Battery measured lifetime near end, order replacement cartridge
+                  bit 6 Battery measured lifetime near end acknowledged, order replacement cartridge
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: health
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: a2d4a16bbd954a669bb6db4a18895e56
+                  expression: 'find(/Riello_UPS_Netman204_SNMP/battery.pack.cartridge_health[upsHighPrecBatteryPackCartridgeHealth.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}],,"regexp","^(0)[0|1]{15}$")=1'
+                  name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery lifetime is not okay'
+                  opdata: 'Current bit set: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  description: |
+                    The battery cartridge health.
+                      bit 0 Battery lifetime okay
+                      bit 1 Battery lifetime near end, order replacement cartridge
+                      bit 2 Battery lifetime exceeded, replace battery
+                      bit 3 Battery lifetime near end acknowledged, order replacement cartridge
+                      bit 4 Battery lifetime exceeded acknowledged, replace battery
+                      bit 5 Battery measured lifetime near end, order replacement cartridge
+                      bit 6 Battery measured lifetime near end acknowledged, order replacement cartridge
+                  tags:
+                    - tag: scope
+                      value: notice
+            - uuid: 164f392d27d9420e9b9b38cae3c94fe4
+              name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery status'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.10.{#SNMPINDEX}'
+              key: 'battery.pack.status[upsHighPrecBatteryPackCartridgeStatus.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}]'
+              history: 7d
+              value_type: CHAR
+              description: |
+                MIB: PowerNet-MIB
+                The battery cartridge status.
+                bit 0 Disconnected
+                bit 1 Overvoltage
+                bit 2 NeedsReplacement
+                bit 3 OvertemperatureCritical
+                bit 4 Charger
+                bit 5 TemperatureSensor
+                bit 6 BusSoftStart
+                bit 7 OvertemperatureWarning
+                bit 8 GeneralError
+                bit 9 Communication
+                bit 10 DisconnectedFrame
+                bit 11 FirmwareMismatch
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: health
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: d46747fac5c149b1992c744a77f36da7
+                  expression: 'find(/Riello_UPS_Netman204_SNMP/battery.pack.status[upsHighPrecBatteryPackCartridgeStatus.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}],,"regexp","^(0{16})$")=0'
+                  name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery status is not okay'
+                  opdata: 'Current bit set: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  description: |
+                    The battery cartridge status:
+                    bit 0 Disconnected
+                    bit 1 Overvoltage
+                    bit 2 NeedsReplacement
+                    bit 3 OvertemperatureCritical
+                    bit 4 Charger
+                    bit 5 TemperatureSensor
+                    bit 6 BusSoftStart
+                    bit 7 OvertemperatureWarning
+                    bit 8 GeneralError
+                    bit 9 Communication
+                    bit 10 DisconnectedFrame
+                    bit 11 FirmwareMismatch
+                  tags:
+                    - tag: scope
+                      value: notice
+            - uuid: 15c11017688f4942bc559e4e1d92ef5a
+              name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery temperature'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.5.{#SNMPINDEX}'
+              key: 'battery.temperature[upsHighPrecBatteryPackTemperature.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: ℃
+              description: |
+                MIB: PowerNet-MIB
+                The battery pack temperature in Celsius.
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.1'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: temperature
+              trigger_prototypes:
+                - uuid: 7bfe179faf9e4e33ab4ac099fac5b2f3
+                  expression: 'min(/Riello_UPS_Netman204_SNMP/battery.temperature[upsHighPrecBatteryPackTemperature.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}],{$TIME.PERIOD}) > {$BATTERY.TEMP.MAX.WARN}'
+                  name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery has high temperature'
+                  event_name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Battery has high temperature (over {$BATTERY.TEMP.MAX.WARN}℃ for {$TIME.PERIOD})'
+                  opdata: 'Current temperature: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: notice
+            - uuid: 978da673176044e9a64ef941d42da0f1
+              name: '{#BATTERY_PACK}.{#CARTRIDGE_INDEX}: Serial number'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.2.3.10.2.1.4.{#SNMPINDEX}'
+              key: 'system.sn[upsHighPrecBatteryPackSerialNumber.{#BATTERY_PACK}.{#CARTRIDGE_INDEX}]'
+              delay: 15m
+              history: 7d
+              value_type: CHAR
+              description: |
+                MIB: PowerNet-MIB
+                The battery pack serial number.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: inventory
+        - uuid: 3763b538049c495e8fbd47666c101cb1
+          name: 'External sensor port 1 discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#EXTERNAL_SENSOR1_NAME},1.3.6.1.4.1.318.1.1.25.1.2.1.3]'
+          key: external.sensor1.discovery
+          delay: 1h
+          lifetime: 30d
+          enabled_lifetime_type: DISABLE_NEVER
+          description: uioSensorStatusTable
+          item_prototypes:
+            - uuid: 1f86632dd0d548b0a2c6bfc951fca6b1
+              name: '{#EXTERNAL_SENSOR1_NAME}: Humidity sensor'
+              type: SNMP_AGENT
+              snmp_oid: 1.3.6.1.4.1.318.1.1.25.1.2.1.7.1.1
+              key: 'external.sensor.humidity[uioSensorStatusHumidity.1.{#SNMPINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: '%'
+              description: |
+                MIB: PowerNet-MIB
+                The sensor's current humidity reading - a relative humidity
+                 percentage. -1 indicates an invalid reading due to either a
+                 sensor that doesn't read humidity or lost communications.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: humidity
+                - tag: component
+                  value: power
+            - uuid: d174f07643464c699b12ec29af7e85d6
+              name: '{#EXTERNAL_SENSOR1_NAME}: Sensor alarm status'
+              type: SNMP_AGENT
+              snmp_oid: 1.3.6.1.4.1.318.1.1.25.1.2.1.9.1.1
+              key: 'external.sensor.status[uioSensorStatusAlarmStatus.1.{#SNMPINDEX}]'
+              history: 7d
+              description: |
+                MIB: PowerNet-MIB
+                The alarm status of the sensor. Possible values:
+                uioNormal                 (1),
+                uioWarning                (2),
+                uioCritical               (3),
+                sensorStatusNotApplicable (4)
+              valuemap:
+                name: 'PowerNet-MIB::uioSensorStatusAlarmStatus'
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: health
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: 5b712e9eb4bf4f479e8ab15d61f28359
+                  expression: 'last(/Riello_UPS_Netman204_SNMP/external.sensor.status[uioSensorStatusAlarmStatus.1.{#SNMPINDEX}])=3'
+                  name: '{#EXTERNAL_SENSOR1_NAME}: Sensor has status Critical'
+                  priority: HIGH
+                  description: 'The external sensor has returned a value greater than the critical threshold.'
+                  tags:
+                    - tag: scope
+                      value: notice
+                - uuid: 70d0b953b1964d359bebd446b058971b
+                  expression: 'last(/Riello_UPS_Netman204_SNMP/external.sensor.status[uioSensorStatusAlarmStatus.1.{#SNMPINDEX}])=4'
+                  name: '{#EXTERNAL_SENSOR1_NAME}: Sensor has status Not Applicable'
+                  priority: INFO
+                  description: 'The external sensor does not work or is not connected.'
+                  tags:
+                    - tag: scope
+                      value: notice
+                - uuid: 2afa2afe2f3b48ad8f03f6a6af1f47ee
+                  expression: 'last(/Riello_UPS_Netman204_SNMP/external.sensor.status[uioSensorStatusAlarmStatus.1.{#SNMPINDEX}])=2'
+                  name: '{#EXTERNAL_SENSOR1_NAME}: Sensor has status Warning'
+                  priority: AVERAGE
+                  description: 'The external sensor has returned a value greater than the warning threshold.'
+                  tags:
+                    - tag: scope
+                      value: notice
+            - uuid: a5d434a72c65439d9b776eceb3e8f141
+              name: '{#EXTERNAL_SENSOR1_NAME}: Temperature sensor'
+              type: SNMP_AGENT
+              snmp_oid: 1.3.6.1.4.1.318.1.1.25.1.2.1.6.1.1
+              key: 'external.sensor.temperature[uioSensorStatusTemperatureDegC.1.{#SNMPINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: ℃
+              description: |
+                MIB: PowerNet-MIB
+                The sensor's current temperature reading in Celsius.
+                 -1 indicates an invalid reading due to lost communications.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: power
+                - tag: component
+                  value: temperature
+          overrides:
+            - name: Temp
+              step: '1'
+              filter:
+                conditions:
+                  - macro: '{#EXTERNAL_SENSOR1_NAME}'
+                    value: Temp
+              operations:
+                - operator: LIKE
+                  value: Humidity
+                  discover: NO_DISCOVER
+        - uuid: 119fdd2f9ee544d19d9bec73d9d590ec
+          name: 'External sensor port 2 discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#EXTERNAL_SENSOR2_NAME},1.3.6.1.4.1.318.1.1.25.1.2.2.3]'
+          key: external.sensor2.discovery
+          delay: 1h
+          lifetime: 30d
+          enabled_lifetime_type: DISABLE_NEVER
+          description: uioSensorStatusTable
+          item_prototypes:
+            - uuid: 4b88295671d948f39af97e0ff0531c35
+              name: '{#EXTERNAL_SENSOR2_NAME}: Humidity sensor'
+              type: SNMP_AGENT
+              snmp_oid: 1.3.6.1.4.1.318.1.1.25.1.2.2.7.1.1
+              key: 'external.sensor.humidity[uioSensorStatusHumidity.2.{#SNMPINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: '%'
+              description: |
+                MIB: PowerNet-MIB
+                The sensor's current humidity reading - a relative humidity
+                 percentage. -1 indicates an invalid reading due to either a
+                 sensor that doesn't read humidity or lost communications.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: humidity
+                - tag: component
+                  value: power
+            - uuid: d6b475ac98ab45739b5aef10184f2747
+              name: '{#EXTERNAL_SENSOR2_NAME}: Sensor alarm status'
+              type: SNMP_AGENT
+              snmp_oid: 1.3.6.1.4.1.318.1.1.25.1.2.2.9.1.1
+              key: 'external.sensor.status[uioSensorStatusAlarmStatus.2.{#SNMPINDEX}]'
+              history: 7d
+              description: |
+                MIB: PowerNet-MIB
+                The alarm status of the sensor. Possible values:
+                uioNormal                 (1),
+                uioWarning                (2),
+                uioCritical               (3),
+                sensorStatusNotApplicable (4)
+              valuemap:
+                name: 'PowerNet-MIB::uioSensorStatusAlarmStatus'
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: health
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: d8b0cc0c182546118c16d3e3c0fb43c0
+                  expression: 'last(/Riello_UPS_Netman204_SNMP/external.sensor.status[uioSensorStatusAlarmStatus.2.{#SNMPINDEX}])=3'
+                  name: '{#EXTERNAL_SENSOR2_NAME}: Sensor has status Critical'
+                  priority: HIGH
+                  description: 'The external sensor has returned a value greater than the critical threshold.'
+                  tags:
+                    - tag: scope
+                      value: notice
+                - uuid: c3e04f6d73d0478abacc6e5a33f6a30e
+                  expression: 'last(/Riello_UPS_Netman204_SNMP/external.sensor.status[uioSensorStatusAlarmStatus.2.{#SNMPINDEX}])=4'
+                  name: '{#EXTERNAL_SENSOR2_NAME}: Sensor has status Not Applicable'
+                  priority: INFO
+                  description: 'The external sensor does not work or is not connected.'
+                  tags:
+                    - tag: scope
+                      value: notice
+                - uuid: 845541b88fbf4f91a117d2b6aeda402a
+                  expression: 'last(/Riello_UPS_Netman204_SNMP/external.sensor.status[uioSensorStatusAlarmStatus.2.{#SNMPINDEX}])=2'
+                  name: '{#EXTERNAL_SENSOR2_NAME}: Sensor has status Warning'
+                  priority: AVERAGE
+                  description: 'The external sensor has returned a value greater than the warning threshold.'
+                  tags:
+                    - tag: scope
+                      value: notice
+            - uuid: 6847ab8ae94e409bb06ea303a9856c8e
+              name: '{#EXTERNAL_SENSOR2_NAME}: Temperature sensor'
+              type: SNMP_AGENT
+              snmp_oid: 1.3.6.1.4.1.318.1.1.25.1.2.2.6.1.1
+              key: 'external.sensor.temperature[uioSensorStatusTemperatureDegC.2.{#SNMPINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: ℃
+              description: |
+                MIB: PowerNet-MIB
+                The sensor's current temperature reading in Celsius.
+                 -1 indicates an invalid reading due to lost communications.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: power
+                - tag: component
+                  value: temperature
+          overrides:
+            - name: Temp
+              step: '1'
+              filter:
+                conditions:
+                  - macro: '{#EXTERNAL_SENSOR2_NAME}'
+                    value: Temp
+              operations:
+                - operator: LIKE
+                  value: Humidity
+                  discover: NO_DISCOVER
+        - uuid: 9edafe4503204b41878cf06c87ec9098
+          name: 'Input phases discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#PHASEINDEX},1.3.6.1.4.1.318.1.1.1.9.2.3.1.2.1.1]'
+          key: input.phases.discovery
+          delay: 1h
+          lifetime: 30d
+          enabled_lifetime_type: DISABLE_NEVER
+          description: 'The input phase identifier. OID upsPhaseInputPhaseIndex.1.1'
+          item_prototypes:
+            - uuid: 5f1e425cb19c4022919342bcf3ecf069
+              name: '{#PHASEINDEX}: Phase input current'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.9.2.3.1.6.1.1.{#PHASEINDEX}'
+              key: 'phase.input.current[upsPhaseInputCurrent.1.1.{#PHASEINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: A
+              description: |
+                MIB: PowerNet-MIB
+                The input current in 0.1 amperes, or -0.1 if it's
+                 unsupported by this UPS.
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.1'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: power
+            - uuid: 40762913ce4a40b6abc35636bce5665c
+              name: '{#PHASEINDEX}: Phase input voltage'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.9.2.3.1.3.1.1.{#PHASEINDEX}'
+              key: 'phase.input.voltage[upsPhaseInputVoltage.1.1.{#PHASEINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: V
+              description: |
+                MIB: PowerNet-MIB
+                The input voltage in VAC, or -1 if it's unsupported
+                 by this UPS.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: 68e160cf44124631b6432b028f24dfda
+                  expression: 'min(/Riello_UPS_Netman204_SNMP/phase.input.voltage[upsPhaseInputVoltage.1.1.{#PHASEINDEX}],{$TIME.PERIOD}) > {$UPS.INPUT_VOLT.MAX.WARN} or max(/Riello_UPS_Netman204_SNMP/phase.input.voltage[upsPhaseInputVoltage.1.1.{#PHASEINDEX}],{$TIME.PERIOD}) < {$UPS.INPUT_VOLT.MIN.WARN}'
+                  name: '{#PHASEINDEX}: Unacceptable phase {#PHASEINDEX} input voltage'
+                  event_name: '{#PHASEINDEX}: Unacceptable phase {#PHASEINDEX} input voltage (out of range {$UPS.INPUT_VOLT.MIN.WARN}-{$UPS.INPUT_VOLT.MAX.WARN}V for {$TIME.PERIOD})'
+                  opdata: 'Current phase {#PHASEINDEX} voltage: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: notice
+        - uuid: 230fc3ef287949b08a8316e4312e1306
+          name: 'Output phases discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#PHASEINDEX},1.3.6.1.4.1.318.1.1.1.9.3.3.1.2.1.1]'
+          key: output.phases.discovery
+          delay: 1h
+          lifetime: 30d
+          enabled_lifetime_type: DISABLE_NEVER
+          description: 'The output phase identifier. OID upsPhaseOutputPhaseIndex.1.1'
+          item_prototypes:
+            - uuid: 4b17b4572f51465bb9d871c600e56eeb
+              name: '{#PHASEINDEX}: Phase output current'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.9.3.3.1.4.1.1.{#PHASEINDEX}'
+              key: 'phase.output.current[upsPhaseOutputCurrent.1.1.{#PHASEINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: A
+              description: |
+                MIB: PowerNet-MIB
+                The output current in 0.1 amperes drawn
+                 by the load on the UPS, or -1 if it's unsupported
+                 by this UPS.
+              preprocessing:
+                - type: MULTIPLIER
+                  parameters:
+                    - '0.1'
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: power
+            - uuid: 8ce196cd593b4de899e5ed449a7972ea
+              name: '{#PHASEINDEX}: Phase output load, %'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.9.3.3.1.10.1.1.{#PHASEINDEX}'
+              key: 'phase.output.load.percent[upsPhaseOutputPercentLoad.1.1.{#PHASEINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: '%'
+              description: |
+                MIB: PowerNet-MIB
+                The percentage of the UPS load capacity in VA at
+                 redundancy @ (n + x) presently being used on this
+                 output phase, or -1 if it's unsupported by this UPS.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: power
+            - uuid: 911b45882f4340018955fb097a6a20b4
+              name: '{#PHASEINDEX}: Phase output voltage'
+              type: SNMP_AGENT
+              snmp_oid: '1.3.6.1.4.1.318.1.1.1.9.3.3.1.3.1.1.{#PHASEINDEX}'
+              key: 'phase.output.voltage[upsPhaseOutputVoltage.1.1.{#PHASEINDEX}]'
+              history: 7d
+              value_type: FLOAT
+              units: V
+              description: |
+                MIB: PowerNet-MIB
+                The output voltage in VAC, or -1 if it's unsupported
+                 by this UPS.
+              preprocessing:
+                - type: DISCARD_UNCHANGED_HEARTBEAT
+                  parameters:
+                    - 6h
+              tags:
+                - tag: component
+                  value: power
+              trigger_prototypes:
+                - uuid: 42c49828365d4cfbb8055e4c729c2856
+                  expression: 'min(/Riello_UPS_Netman204_SNMP/phase.output.voltage[upsPhaseOutputVoltage.1.1.{#PHASEINDEX}],{$TIME.PERIOD}) > {$UPS.INPUT_VOLT.MAX.WARN} or max(/Riello_UPS_Netman204_SNMP/phase.output.voltage[upsPhaseOutputVoltage.1.1.{#PHASEINDEX}],{$TIME.PERIOD}) < {$UPS.INPUT_VOLT.MIN.WARN}'
+                  name: '{#PHASEINDEX}: Unacceptable phase {#PHASEINDEX} output voltage'
+                  event_name: '{#PHASEINDEX}: Unacceptable phase {#PHASEINDEX} output voltage (out of range {$UPS.INPUT_VOLT.MIN.WARN}-{$UPS.INPUT_VOLT.MAX.WARN}V for {$TIME.PERIOD})'
+                  opdata: 'Current phase {#PHASEINDEX} voltage: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  tags:
+                    - tag: scope
+                      value: notice
+      tags:
+        - tag: class
+          value: power
+        - tag: target
+          value: apc
+      macros:
+        - macro: '{$BATTERY.CAPACITY.MIN.WARN}'
+          value: '50'
+          description: 'Minimum battery capacity percentage for trigger expression.'
+        - macro: '{$BATTERY.TEMP.MAX.WARN}'
+          value: '55'
+          description: 'Maximum battery temperature for trigger expression.'
+        - macro: '{$SNMP.TIMEOUT}'
+          value: 5m
+          description: 'The time interval for SNMP agent availability trigger expression.'
+        - macro: '{$TIME.PERIOD}'
+          value: 15m
+          description: 'Time period for trigger expression.'
+        - macro: '{$UPS.INPUT_FREQ.MAX.WARN}'
+          value: '50.3'
+          description: 'Maximum input frequency for trigger expression.'
+        - macro: '{$UPS.INPUT_FREQ.MIN.WARN}'
+          value: '49.7'
+          description: 'Minimum input frequency for trigger expression.'
+        - macro: '{$UPS.INPUT_VOLT.MAX.WARN}'
+          value: '243'
+          description: 'Maximum input voltage for trigger expression.'
+        - macro: '{$UPS.INPUT_VOLT.MIN.WARN}'
+          value: '197'
+          description: 'Minimum input voltage for trigger expression.'
+        - macro: '{$UPS.OUTPUT.MAX.WARN}'
+          value: '80'
+          description: 'Maximum output load in % for trigger expression.'
+      dashboards:
+        - uuid: b63b1db596a640f084c532551c88f41b
+          name: 'UPS Summary'
+          pages:
+            - widgets:
+                - type: itemhistory
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: columns.0.itemid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        key: 'system.net.uptime[sysUpTime.0]'
+                    - type: STRING
+                      name: columns.0.name
+                      value: 'Uptime (network)'
+                    - type: STRING
+                      name: reference
+                      value: AAASJ
+                    - type: INTEGER
+                      name: show_timestamp
+                      value: '1'
+                    - type: STRING
+                      name: time_period.from
+                      value: now-1y
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                - type: itemhistory
+                  'y': '5'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: columns.0.itemid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        key: upsBatteryStatus
+                    - type: INTEGER
+                      name: columns.0.monospace_font
+                      value: '1'
+                    - type: STRING
+                      name: columns.0.name
+                      value: 'Battery status'
+                    - type: STRING
+                      name: reference
+                      value: AAASM
+                    - type: INTEGER
+                      name: show_timestamp
+                      value: '1'
+                    - type: STRING
+                      name: time_period.from
+                      value: now-1y
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                - type: graph
+                  'y': '10'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: GRAPH
+                      name: graphid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        name: 'Capacity of the UPS batteries'
+                    - type: STRING
+                      name: reference
+                      value: AAAPM
+                    - type: INTEGER
+                      name: source_type
+                      value: '0'
+                - type: itemhistory
+                  x: '24'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: columns.0.itemid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        key: 'input.fail[upsAdvInputLineFailCause]'
+                    - type: STRING
+                      name: columns.0.name
+                      value: 'Input fail cause'
+                    - type: STRING
+                      name: reference
+                      value: AAASK
+                    - type: INTEGER
+                      name: show_timestamp
+                      value: '1'
+                    - type: STRING
+                      name: time_period.from
+                      value: now-1y
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                - type: itemhistory
+                  x: '24'
+                  'y': '5'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: columns.0.itemid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        key: upsEstimatedMinutesRemaining
+                    - type: STRING
+                      name: columns.0.name
+                      value: 'Battery runtime remaining'
+                    - type: STRING
+                      name: reference
+                      value: AAASN
+                    - type: INTEGER
+                      name: show_timestamp
+                      value: '1'
+                    - type: STRING
+                      name: time_period.from
+                      value: now-1y
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                - type: graph
+                  x: '24'
+                  'y': '10'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: GRAPH
+                      name: graphid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        name: Voltage
+                    - type: STRING
+                      name: reference
+                      value: AAAPN
+                    - type: INTEGER
+                      name: source_type
+                      value: '0'
+                - type: itemhistory
+                  x: '48'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: columns.0.itemid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        key: upsOutputSource
+                    - type: STRING
+                      name: columns.0.name
+                      value: upsOutputSource
+                    - type: STRING
+                      name: reference
+                      value: AAASL
+                    - type: INTEGER
+                      name: show_timestamp
+                      value: '1'
+                    - type: STRING
+                      name: time_period.from
+                      value: now-1y
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                - type: itemhistory
+                  x: '48'
+                  'y': '5'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: ITEM
+                      name: columns.0.itemid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        key: 'battery.last_replace_date[upsBasicBatteryLastReplaceDate]'
+                    - type: INTEGER
+                      name: columns.0.monospace_font
+                      value: '1'
+                    - type: STRING
+                      name: columns.0.name
+                      value: 'Battery last replace date'
+                    - type: STRING
+                      name: reference
+                      value: AAASO
+                    - type: INTEGER
+                      name: show_timestamp
+                      value: '1'
+                    - type: STRING
+                      name: time_period.from
+                      value: now-1y
+                    - type: STRING
+                      name: time_period.to
+                      value: now
+                - type: graph
+                  x: '48'
+                  'y': '10'
+                  width: '24'
+                  height: '5'
+                  fields:
+                    - type: GRAPH
+                      name: graphid
+                      value:
+                        host: Riello_UPS_Netman204_SNMP
+                        name: Output
+                    - type: STRING
+                      name: reference
+                      value: AAAPO
+                    - type: INTEGER
+                      name: source_type
+                      value: '0'
+      valuemaps:
+        - uuid: 114971886a2b49adb523acbcb0d1e85b
+          name: 'PowerNet-MIB::uioSensorStatusAlarmStatus'
+          mappings:
+            - value: '1'
+              newvalue: Normal
+            - value: '2'
+              newvalue: Warning
+            - value: '3'
+              newvalue: Critical
+            - value: '4'
+              newvalue: 'Not applicable'
+        - uuid: 85489dc3704548cf8a8372752ea2c836
+          name: 'PowerNet-MIB::upsAdvBatteryReplaceIndicator'
+          mappings:
+            - value: '1'
+              newvalue: 'no Battery Needs Replacing'
+            - value: '2'
+              newvalue: 'battery Needs Replacing'
+        - uuid: 59fe50618d1d4e53b443e81a5541249f
+          name: 'PowerNet-MIB::upsAdvInputLineFailCause'
+          mappings:
+            - value: '1'
+              newvalue: 'no Transfer'
+            - value: '2'
+              newvalue: 'High Line Voltage'
+            - value: '3'
+              newvalue: Brownout
+            - value: '4'
+              newvalue: Blackout
+            - value: '5'
+              newvalue: 'Small Momentary Sag'
+            - value: '6'
+              newvalue: 'Deep Momentary Sag'
+            - value: '7'
+              newvalue: 'Small Momentary Spike'
+            - value: '8'
+              newvalue: 'Large Momentary Spike'
+            - value: '9'
+              newvalue: 'Self Test'
+            - value: '10'
+              newvalue: 'Rate of Voltage Change'
+        - uuid: 1f03e62731b145979f45e4e0c27dd893
+          name: 'PowerNet-MIB::upsBasicBatteryStatus'
+          mappings:
+            - value: '1'
+              newvalue: Unknown
+            - value: '2'
+              newvalue: Normal
+            - value: '3'
+              newvalue: Low
+            - value: '4'
+              newvalue: 'In Fault Condition'
+        - uuid: 56b7020aa05249708f437a248cc97b3f
+          name: 'PowerNet-MIB::upsBasicOutputStatus'
+          mappings:
+            - value: '1'
+              newvalue: Unknown
+            - value: '2'
+              newvalue: Online
+            - value: '3'
+              newvalue: 'On Battery'
+            - value: '4'
+              newvalue: 'On Smart Boost'
+            - value: '5'
+              newvalue: 'Timed Sleeping'
+            - value: '6'
+              newvalue: 'Software Bypass'
+            - value: '7'
+              newvalue: 'Off'
+            - value: '8'
+              newvalue: Rebooting
+            - value: '9'
+              newvalue: 'Switched Bypass'
+            - value: '10'
+              newvalue: 'Hardware Failure Bypass'
+            - value: '11'
+              newvalue: 'Sleeping Until Power Return'
+            - value: '12'
+              newvalue: 'On Smart Trim'
+            - value: '13'
+              newvalue: 'Eco Mode'
+            - value: '14'
+              newvalue: 'Hot Standby'
+            - value: '15'
+              newvalue: 'On Battery Test'
+            - value: '16'
+              newvalue: 'Emergency Static Bypass'
+            - value: '17'
+              newvalue: 'Static Bypass Standby'
+            - value: '18'
+              newvalue: 'Power Saving Mode'
+            - value: '19'
+              newvalue: 'Spot Mode'
+            - value: '20'
+              newvalue: E-Conversion
+            - value: '21'
+              newvalue: 'Charger Spotmode'
+            - value: '22'
+              newvalue: 'Inverter Spotmode'
+            - value: '23'
+              newvalue: 'Active Load'
+            - value: '24'
+              newvalue: 'Battery Discharge Spotmode'
+            - value: '25'
+              newvalue: 'Inverter Standby'
+            - value: '26'
+              newvalue: 'Charger Only'
+        - uuid: 651cb29105a5481c8a214d76a076f6e4
+          name: 'Service state'
+          mappings:
+            - value: '0'
+              newvalue: Down
+            - value: '1'
+              newvalue: Up
+        - uuid: 864883cf61c64c4185017c6797a9e3b3
+          name: ups-output-source
+          mappings:
+            - value: '1'
+              newvalue: other
+            - value: '2'
+              newvalue: none
+            - value: '3'
+              newvalue: normal
+            - value: '4'
+              newvalue: bypass
+            - value: '5'
+              newvalue: battery
+            - value: '6'
+              newvalue: booster
+            - value: '7'
+              newvalue: reducer
+        - uuid: 33a21be1119b42a882df3d5ac5102e3a
+          name: zabbix.host.available
+          mappings:
+            - value: '0'
+              newvalue: 'not available'
+            - value: '1'
+              newvalue: available
+            - value: '2'
+              newvalue: unknown
+  triggers:
+    - uuid: 5cff2af738db42ccb3f373d496eb8afc
+      expression: '(last(/Riello_UPS_Netman204_SNMP/system.hw.uptime[hrSystemUptime.0])>0 and last(/Riello_UPS_Netman204_SNMP/system.hw.uptime[hrSystemUptime.0])<10m) or (last(/Riello_UPS_Netman204_SNMP/system.hw.uptime[hrSystemUptime.0])=0 and last(/Riello_UPS_Netman204_SNMP/system.net.uptime[sysUpTime.0])<10m)'
+      name: 'Host has been restarted'
+      event_name: '{HOST.NAME} has been restarted (uptime < 10m)'
+      priority: WARNING
+      description: 'Uptime is less than 10 minutes.'
+      manual_close: 'YES'
+      dependencies:
+        - name: 'No SNMP data collection'
+          expression: 'max(/Riello_UPS_Netman204_SNMP/zabbix[host,snmp,available],{$SNMP.TIMEOUT})=0'
+      tags:
+        - tag: scope
+          value: notice
+  graphs:
+    - uuid: 57f806576396487fadf451862d2b7ab0
+      name: 'Capacity of the UPS batteries'
+      yaxismax: '0'
+      show_work_period: 'NO'
+      show_triggers: 'NO'
+      type: EXPLODED
+      graph_items:
+        - color: 1A7C11
+          item:
+            host: Riello_UPS_Netman204_SNMP
+            key: upsEstimatedChargeRemaining
+    - uuid: a8794b60f6344356b84003b17017ec49
+      name: Output
+      graph_items:
+        - color: 1A7C11
+          item:
+            host: Riello_UPS_Netman204_SNMP
+            key: upsOutputCurrent
+        - sortorder: '1'
+          color: 2774A4
+          item:
+            host: Riello_UPS_Netman204_SNMP
+            key: upsOutputPercentLoad
+    - uuid: ce027ebd9fc3499c9069b9141a8f9cb2
+      name: Voltage
+      graph_items:
+        - color: 1A7C11
+          item:
+            host: Riello_UPS_Netman204_SNMP
+            key: 'input.voltage[upsHighPrecInputLineVoltage]'
+        - sortorder: '1'
+          color: 2774A4
+          item:
+            host: Riello_UPS_Netman204_SNMP
+            key: upsOutputVoltage
